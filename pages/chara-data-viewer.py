@@ -59,7 +59,6 @@ illusion/ILLGAMESのキャラ画像に含まれている色々なデータを一
         "face_image_caption": "顔画像",
         "icon_image_caption": "アイコン画像",
         "download_json": "データをjsonとしてダウンロード",
-        "summarize_images": "画像データを要約表示する",
     },
     "en": {
         "title": "illusion/ILLGAMES Character Data Viewer",
@@ -102,7 +101,6 @@ Please consider the following as a reference only.
         "face_image_caption": "Face image",
         "icon_image_caption": "Icon image",
         "download_json": "Download data as JSON",
-        "summarize_images": "Summarize image data",
     },
 }
 
@@ -112,13 +110,14 @@ def get_text(key, lang="ja"):
     return TRANSLATIONS.get(lang, TRANSLATIONS["ja"]).get(key, key)
 
 
+MAX_INLINE_BINARY_BYTES = 64 * 1024
 IMAGE_SIGNATURES = {
     b"\x89PNG\r\n\x1a\n": "PNG",
     b"\xff\xd8\xff": "JPEG",
 }
 
 
-def _detect_image_format(data: bytes) -> str | None:
+def _detect_image_format(data: bytes | bytearray) -> str | None:
     for sig, fmt in IMAGE_SIGNATURES.items():
         if data[: len(sig)] == sig:
             return fmt
@@ -128,13 +127,16 @@ def _detect_image_format(data: bytes) -> str | None:
 def _summarize_bytes(obj):
     if isinstance(obj, dict):
         return {k: _summarize_bytes(v) for k, v in obj.items()}
-    if isinstance(obj, list):
+    if isinstance(obj, (list, tuple)):
         return [_summarize_bytes(v) for v in obj]
-    if isinstance(obj, bytes):
+    if isinstance(obj, (bytes, bytearray)):
         fmt = _detect_image_format(obj)
         if fmt:
             md5 = hashlib.md5(obj).hexdigest()
             return f"[{fmt} image, {len(obj):,} bytes, md5:{md5}]"
+        # st.json が巨大なバイナリを repr で文字列に展開するのを防ぐ。
+        if len(obj) > MAX_INLINE_BINARY_BYTES:
+            return f"[Binary data omitted, {len(obj):,} bytes]"
     return obj
 
 
@@ -294,14 +296,7 @@ if file is not None:
         mime="application/json",
     )
 
-    summarize = st.checkbox(
-        get_text("summarize_images", lang),
-        value=True,
-    )
-
     tabs = st.tabs(chara.blockdata)
     for b, t in zip(chara.blockdata, tabs):
         data = chara[b].jsonalizable()
-        if summarize:
-            data = _summarize_bytes(data)
-        t.json(data, expanded=1)
+        t.json(_summarize_bytes(data), expanded=1)

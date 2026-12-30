@@ -764,8 +764,7 @@ def main() -> None:
             )
 
             if st.button(get_text("execute_button", lang), type="primary"):
-                hs_converted = HoneycomeSceneData.load(io.BytesIO(file_bytes))
-                result = unify_scene_characters(hs_converted, target)
+                result = unify_scene_characters(hs, target)
 
                 st.success(
                     get_text("success_convert", lang).format(
@@ -784,9 +783,7 @@ def main() -> None:
                     ):
                         st.dataframe(result["failed"], width="stretch")
 
-                output = io.BytesIO()
-                hs_converted.save(output)
-                output.seek(0)
+                output = bytes(hs)
 
                 original_name = uploaded_file.name.rsplit(".", 1)[0]
                 output_filename = (
