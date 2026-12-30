@@ -627,9 +627,7 @@ if uploaded_file is not None:
                 hs.title = hs.title + suffix
 
                 # ダウンロード用にファイルを生成
-                output = io.BytesIO()
-                hs.save(output)
-                output.seek(0)
+                output = bytes(hs)
 
                 # 出力ファイル名を生成
                 original_name = uploaded_file.name.rsplit(".", 1)[0]

@@ -430,7 +430,6 @@ def analyze_scene(hs):
         "characters": [],
         "character_headers": Counter(),
         "item_keys": Counter(),  # (group, category, no, title) のセットでカウント
-        "folder_names": [],
         "routes": [],
         "cameras": [],
     }
@@ -484,12 +483,6 @@ def analyze_scene(hs):
             no = data.get("no", -1)
             title = data.get("title", -1)
             stats["item_keys"][(group, category, no, title)] += 1
-
-        # 3: Folder (OIFolderInfo)
-        elif obj_type == 3:
-            folder_name = data.get("name", "")
-            if folder_name:
-                stats["folder_names"].append({"name": folder_name, "depth": depth})
 
         # 4: Route (OIRouteInfo)
         elif obj_type == 4:
