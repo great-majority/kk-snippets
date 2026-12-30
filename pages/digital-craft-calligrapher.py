@@ -1315,11 +1315,20 @@ class DotRenderPipeline:
             z_last = start_z + row_end * spacing
             x = (x_first + x_last) / 2
             z = (z_first + z_last) / 2
-            y = 0.0
-            plane = create_plane(plane_template, x, y, z, run_color, scale)
-            plane["data"]["scale"]["x"] = scale * run_length
-            plane["data"]["scale"]["z"] = scale * run_height
-            planes.append(plane)
+
+            # ドットでは回転やパターンなどは読み取り専用なので、平面間で共有する。
+            data = plane_template["data"].copy()
+            data["position"] = {"x": x, "y": 0.0, "z": z}
+            data["scale"] = {
+                "x": scale * run_length,
+                "y": scale,
+                "z": scale * run_height,
+            }
+            data["colors"] = data["colors"].copy()
+            data["colors"][0] = run_color
+            data["child"] = data["child"].copy()
+            data["line_width"] = 0.0
+            planes.append({**plane_template, "data": data})
 
         for row in range(height):
             run_start = None
